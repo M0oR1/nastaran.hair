@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}مدیریت سالن · {{g.t.brand}}{% endblock %}
+{% block head %}
+{% if section %}
+  <link rel="stylesheet" href="/static/management.css">
+  <script defer src="/static/management.js"></script>
+  {% if section=='schedule' %}
+  <link rel="stylesheet" href="/static/schedule.css">
+  <script defer src="/static/schedule.js"></script>
+  {% endif %}
+{% endif %}
+{% endblock %}
+{% block content %}
+{% macro token(action) %}
+<input type="hidden" name="token" value="{{session.token}}">
+<input type="hidden" name="action" value="{{action}}">
+{% endmacro %}
+{% macro upload(name, image) %}
+<label class="upload">
+  {% if image %}<img src="/static/{{image}}" alt="">{% endif %}
+  <span>{{'تغییر تصویر' if image else 'انتخاب تصویر'}}<input type="file" accept="image/*" name="{{name}}"></span>
+</label>
+{% endmacro %}
+{% if not site %}
+<main class="sheet login">
+  {{icon('lock')}}
+  <h1>ورود به مدیریت سالن</h1>
+  <form method="post">
+    {{token('login')}}
+    <label for="password">رمز مدیریت</label>
+    <div class="password">
+      <input id="password" dir="ltr" type="password" required name="password" autocomplete="current-password">
+      <button id="reveal" type="button" class="round" aria-label="نمایش رمز" aria-pressed="false">{{icon('eye')}}</button>
+    </div>
+    <button class="primary wide">ورود {{icon('arrow-left')}}</button>
+  </form>
+</main>
+{% else %}
+{% set active = {'booking':'appointments','edit':'media'}.get(section,section) %}
+<div class="admin-layout">
+  <nav class="admin-nav" aria-label="مدیریت سالن">
+    <div class="nav-brand"><span class="brand-mark">N</span><span>استودیو نسترن<small>مدیریت سالن</small></span></div>
+    {% for key,title,mobile_title,glyph in [('dashboard','داشبورد','خانه','grid-1x2'),('appointments','نوبت‌ها','نوبت‌ها','calendar2-check'),('customers','مشتریان','مشتریان','people'),
+        ('schedule','ساعت کاری','ساعت','clock'),('money','مالی','مالی','wallet2'),('media','سایت','سایت','images')] %}
+    <a href="/admin?section={{key}}" aria-label="{{title}}" title="{{title}}" {% if active==key %}aria-current="page"{% endif %}>{{icon(glyph)}}<span class="nav-title-long">{{title}}</span><span class="nav-title-short">{{mobile_title}}</span></a>
+    {% endfor %}
+  </nav>
+  <main class="manager">
+    {% if section=='dashboard' %}
+      {% include 'dashboard.html' %}
+    {% elif section in ['edit','media'] %}
+    <nav class="site-switch">
+      <a href="?section=media" class="{{'primary' if section=='media' else 'soft'}}">{{icon('images')}} عکس و ویدیو</a>
+      <a href="?section=edit" class="{{'primary' if section=='edit' else 'soft'}}">{{icon('sliders')}} محتوا و خدمات</a>
+    </nav>
+    {% endif %}
+    {% if section=='appointments' %}
+      {% include 'agenda.html' %}
+    {% elif section=='booking' %}
+      {% include 'booking_form.html' %}
+    {% elif section=='customers' %}
+      {% include 'customers.html' %}
+    {% elif section=='schedule' %}
+      {% include 'schedule.html' %}
+    {% elif section=='money' %}
+      {% include 'finance.html' %}
+    {% elif section=='media' %}
+      {% include 'media_admin.html' %}
+    {% elif section=='edit' %}
+      {% include 'editor.html' %}
+    {% endif %}
+  </main>
+</div>
+<dialog id="date-picker" aria-label="تقویم شمسی">
+  <div class="line">
+    <button class="round" type="button" data-month="-1" aria-label="ماه قبل">{{icon('chevron-right')}}</button>
+    <strong aria-live="polite"></strong>
+    <button class="round" type="button" data-month="1" aria-label="ماه بعد">{{icon('chevron-left')}}</button>
+  </div>
+  <div class="picker-grid weekdays">{% for name in ['ش','ی','د','س','چ','پ','ج'] %}<span>{{name}}</span>{% endfor %}</div>
+  <div class="picker-grid" id="month-days"></div>
+  <div class="line">
+    <button class="soft" type="button" id="go-today">امروز</button>
+    <button class="secondary" type="button" id="dismiss-picker">بستن</button>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

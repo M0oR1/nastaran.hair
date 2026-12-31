@@ -1,0 +1,60 @@
+  {% set labels = dict(brand='نام برند',studio='عنوان زیر لوگو',title='تیتر اصلی',intro='معرفی کوتاه',
+    book='دکمه رزرو',services='عنوان خدمات',gallery='عنوان گالری',contact='عنوان تماس',address='نشانی',logo='لوگوی سربرگ',
+    phone='شماره تماس',instagram='نام کاربری اینستاگرام بدون @',hours='ساعات کاری برای نمایش',
+    start='ساعت شروع',end='ساعت پایان',closed='روزهای تعطیل هفتگی',holidays='تعطیلات ویژه',
+    currency='واحد پول',minutes='واحد زمان',date='عنوان انتخاب روز',time='عنوان انتخاب زمان',
+    customer='نام مشتری',mobile='شماره همراه',submit='دکمه ثبت',thanks='پیام ثبت موفق',back='بازگشت',
+    empty='پیام نبود زمان آزاد',error='پیام خطا',code='کد پیگیری',fromprice='پیشوند قیمت',note='یادداشت',
+    moreMedia='دکمه نمایش نمونه‌کارهای بیشتر', home='صفحه اصلی',shortContact='دکمه تماس',nextStep='ادامه رزرو',changeTime='ویرایش زمان') %}
+  <form method="post" enctype="multipart/form-data" id="editor">
+    {{token('edit')}}
+    <input type="hidden" name="version" value="{{g.version}}">
+    {% set excluded = ['hero','logo','brand','studio','title','intro','phone','instagram','address','hours','notice','start','end','closed','holidays'] %}
+    {% for title,keys in [('صفحه اصلی و اطلاعات تماس',['brand','studio','title','intro','phone','instagram' ,'address']),
+                         ('متن دکمه‌ها و پیام‌ها',site.text.keys()|reject("in",excluded))] %}
+    <details {{'open' if loop.first}}>
+      <summary>{{title}}</summary>
+      {% if loop.first %}
+      <div class="brand-assets">
+        <div class="logo-field">
+          <label class="upload logo-upload">
+            {% if site.text.logo %}<img class="logo-preview" src="/static/{{site.text.logo}}" alt="پیش‌نمایش لوگوی سربرگ">{% endif %}
+            <span>{{'تغییر لوگوی سربرگ' if site.text.logo else 'انتخاب لوگوی سربرگ'}}<input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></span>
+          </label>
+          <small class="logo-help">PNG شفاف و افقی نمایش بهتری دارد؛ پس از ذخیره، در سربرگ سایت دیده می‌شود.</small>
+          {% if site.text.logo %}<label class="delete logo-delete"><input type="checkbox" name="logo_delete"> حذف لوگو و نمایش نام متنی</label>{% endif %}
+        </div>
+        <div><span class="upload-label">تصویر اصلی صفحه</span>{{upload('hero',site.text.hero)}}</div>
+      </div>
+      {% endif %}
+      <div class="fields">
+      {% for key in keys %}
+        <label>{{labels.get(key,key)}}<input name="{{key}}" value="{{site.text[key]}}"></label>
+      {% endfor %}
+      </div>
+    </details>
+    {% endfor %}
+
+    <details>
+      <summary>خدمات و قیمت‌ها</summary>
+      {% for item in site.services+[{}] %}
+      {% set prefix='services'~loop.index0 %}
+      <article>
+        <div class="line">
+          <h3>{{item.name or 'افزودن مورد جدید'}}</h3>
+          {% if item %}<label class="delete"><input type="checkbox" name="{{prefix}}delete"> حذف</label>{% endif %}
+        </div>
+        {{upload(prefix,item.image)}}
+        <div class="fields">
+          {% for key in ['name','detail','price','duration'] %}
+          <label>{{dict(name='عنوان',detail='توضیح',price='قیمت به تومان',duration='مدت به دقیقه',caption='عنوان عکس')[key]}}
+            <input name="{{prefix}}{{key}}" value="{{item.get(key,'')}}" {% if item and key!='detail' %}required{% endif %}
+              {% if key in ['price','duration'] %}type="number" min="{{1 if key=='duration' else 0}}" max="{{1440 if key=='duration' else 999999999999}}"{% endif %}>
+          </label>
+          {% endfor %}
+        </div>
+      </article>
+      {% endfor %}
+    </details>
+    <div class="save"><button class="primary wide">{{icon('check2')}} ذخیره تغییرات سایت</button></div>
+  </form>

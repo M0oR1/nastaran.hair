@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 170" role="img" aria-labelledby="title">
+  <title id="title">Nastaran Hair Studio</title>
+  <g fill="none" stroke="#a88a63" stroke-linecap="round">
+    <circle cx="76" cy="80" r="57" stroke-width="2"/>
+    <path d="M33 105c16-17 18-55 39-63 14-6 30 5 26 20-4 17-27 27-33 46-4 12 2 24 14 29" stroke-width="2.2"/>
+    <path d="M39 117c13-18 15-48 31-59 8-6 17-5 22 1" stroke-width="1.4" opacity=".78"/>
+    <path d="M48 127c12-14 15-29 25-39" stroke-width="1.4" opacity=".62"/>
+  </g>
+  <text x="76" y="101" text-anchor="middle" fill="#594532" font-family="Georgia, 'Times New Roman', serif" font-size="70" font-style="italic">N</text>
+  <text x="151" y="85" fill="#493a2b" font-family="Georgia, 'Times New Roman', serif" font-size="62" font-style="italic" letter-spacing="-1.5">Nastaran</text>
+  <path d="M157 105h77" stroke="#a88a63" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="242" cy="105" r="2" fill="#a88a63"/>
+  <path d="M250 105h77" stroke="#a88a63" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="151" y="132" fill="#79664d" font-family="Arial, Helvetica, sans-serif" font-size="13" letter-spacing="7.2">HAIR STUDIO</text>
+</svg>

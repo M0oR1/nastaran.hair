@@ -1,0 +1,48 @@
+{% macro preview(row, admin=false) %}
+  {% set label = row.caption or ('ویدیوی نمونه‌کار' if row.video else 'تصویر نمونه‌کار') %}
+  <a class="media-preview {{'portfolio-thumb' if admin else 'photo'}}"
+     href="/static/{{row.video or row.image}}" aria-label="{{'پخش' if row.video else 'نمایش'}} {{label}}"
+     data-caption="{{row.caption}}" {% if row.video %}data-video{% endif %}>
+    <img src="/static/{{row.thumb or row.image}}" loading="lazy" decoding="async" alt="{{label}}">
+    {% if row.video %}<i class="media-play" aria-hidden="true"></i>{% endif %}
+    {% if not admin %}
+    <span><bdi>{{row.caption}}</bdi>{% if not row.video %}<i class="bi bi-zoom-in" aria-hidden="true"></i>{% endif %}</span>
+    {% endif %}
+  </a>
+{% endmacro %}
+{% macro player() %}
+  <dialog id="media-viewer" aria-label="نمایش نمونه‌کار">
+    <div class="media-stage">
+      <img alt="" hidden>
+      <video playsinline controls preload="none" hidden></video>
+      <button type="button" class="round close" aria-label="بستن"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </div>
+    <div class="line">
+      <button type="button" class="round prev" aria-label="نمونه‌کار قبلی"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      <bdi class="media-title" aria-live="polite"></bdi>
+      <button type="button" class="round next" aria-label="نمونه‌کار بعدی"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+    </div>
+    <div class="media-problem" role="status" hidden></div>
+  </dialog>
+{% endmacro %}
+{% if fragment %}
+  {% for row in rows %}{{preview(row)}}{% endfor %}
+{% elif site and site.photos %}
+  <link rel="stylesheet" href="/static/media.css">
+  <script defer src="/static/media.js"></script>
+  <section id="gallery">
+    <div class="section-heading"><div><span class="eyebrow">الهام بگیر</span><h2 class="section-title">{{t.gallery}}</h2></div><p>رنگ‌ها و استایل‌هایی که با عشق ساخته شده‌اند.</p></div>
+    <div class="gallery">
+      {% for row in site.photos[:gallery_page_size] %}{{preview(row)}}{% endfor %}
+    </div>
+    {% if site.photos|length > gallery_page_size %}
+    <button class="soft" type="button" id="more-media" data-version="{{g.version}}" data-total="{{site.photos|length}}">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+      <span>{{t.moreMedia or 'نمونه‌کارهای بیشتر'}}</span>
+      <bdi>{{number(gallery_page_size)}} / {{number(site.photos|length)}}</bdi>
+    </button>
+    <div class="media-problem" role="status" hidden></div>
+    {% endif %}
+    {{player()}}
+  </section>
+{% endif %}

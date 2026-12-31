@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{{ g.t.brand }} · {{ g.t.studio }}{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/icons.css">
+  <link rel="stylesheet" href="/static/studio.css">
+  <script defer src="/static/studio.js"></script>
+  {% block head %}{% endblock %}
+</head>
+<body id="top"{% if section %} class="admin-body" data-today="{{today|jalali}}"{% endif %}>
+{% macro icon(name) -%}
+<i aria-hidden="true" class="bi bi-{{name}}"></i>
+{%- endmacro %}
+{% macro number(value) -%}
+{{ '{:,}'.format(value).translate(str_digits) }}
+{%- endmacro %}
+{% set str_digits = {48: '۰',49: '۱',50: '۲',51: '۳',52: '۴',53: '۵',54: '۶',55: '۷',56: '۸',57: '۹',44:'٬'} %}
+{% set is_home = request.path == '/' and not s and not (request.args.success and session.receipt) %}
+<header class="wrap topbar">
+  <a class="wordmark{{' wordmark-image-link' if g.t.logo}}" href="/" dir="ltr" aria-label="{{g.t.brand}} {{g.t.studio}}">
+    {% if g.t.logo %}<img class="wordmark-image" src="/static/{{g.t.logo}}" alt="{{g.t.brand}} {{g.t.studio}}">
+    {% else %}{{g.t.brand}}<span>{{'HAIR STUDIO' if g.t.studio=='H A I R   S T U D I O' else g.t.studio}}</span>{% endif %}
+  </a>
+  {% if is_home %}
+  <nav class="desktop">
+    <a href="#services">{{g.t.services}}</a>
+    {% if g.site.photos %}<a href="#gallery">{{g.t.gallery}}</a>{% endif %}
+    <a href="#contact">{{g.t.contact}}</a>
+  </nav>
+  {% endif %}
+  <div class="actions">
+    {% if section %}
+      <a class="round" href="/" title="نمایش سایت" aria-label="نمایش سایت">{{icon('eye')}}</a>
+      <form method="post">
+        <input type="hidden" name="token" value="{{session.token}}">
+        <input type="hidden" name="action" value="logout">
+        <button class="round" aria-label="خروج از حساب" title="خروج از حساب">{{icon('box-arrow-right')}}</button>
+      </form>
+    {% elif is_home %}
+      <a class="primary" href="#services">{{icon('calendar4-week')}}{{g.t.book}}</a>
+    {% else %}
+      <a class="soft" href="{{'/#services' if s else '/'}}">{{icon('arrow-right')}}{{g.t.back}}</a>
+    {% endif %}
+  </div>
+</header>
+{% for msg in get_flashed_messages() %}<p class="wrap alert" role="alert">{{msg}}</p>{% endfor %}
+{% block content %}{% endblock %}
+</body>
+</html>

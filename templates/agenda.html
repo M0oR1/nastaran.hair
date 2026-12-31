@@ -1,0 +1,84 @@
+{% from "visit.html" import visit with context %}
+<div class="line page-heading">
+  <h1>مدیریت نوبت‌ها</h1>
+  <a class="primary" href="?section=booking&day={{day}}">{{icon('plus-lg')}} نوبت جدید</a>
+</div>
+<nav class="agenda-totals" aria-label="خلاصه نوبت‌ها">
+  {% for key,title,glyph,total,selected in [
+      ('day','امروز','calendar2-day',totals.today,mode=='day' and day==today),
+      ('pending','منتظر تأیید','hourglass-split',totals.pending,mode=='pending'),
+      ('upcoming','پیش رو','calendar2-check',totals.upcoming,mode=='upcoming')] %}
+    <a class="stat-{{key}}" href="?section=appointments&view={{key}}" {% if selected %}aria-current="true"{% endif %}>
+      <span>{{icon(glyph)}}<strong>{{number(total)}}</strong></span>{{title}}
+    </a>
+  {% endfor %}
+</nav>
+{% if mode=='day' %}
+<section class="week-card" aria-label="برنامه هفتگی">
+  <div class="line">
+    <a class="round" href="?section=appointments&day={{prev_week}}" aria-label="هفته قبل">{{icon('chevron-right')}}</a>
+    <form method="get" class="calendar-launch">
+      <input type="hidden" name="date" value="{{day|jalali}}" id="agenda-day">
+      <button type="button" class="month-button" data-choose-day>{{icon('calendar3')}} {{day|date_label}} {{icon('chevron-down')}}</button>
+    </form>
+    <a class="round" href="?section=appointments&day={{next_week}}" aria-label="هفته بعد">{{icon('chevron-left')}}</a>
+  </div>
+  <div class="week-strip">
+    {% for d in week %}
+    <a href="?section=appointments&day={{d}}" aria-label="{{d|date_label}}، {{counts.get(d.isoformat(),0)}} نوبت"
+       class="{{'event' if counts.get(d.isoformat())}} {{'today' if d==today}}"
+       {% if day==d %}aria-current="date"{% endif %}>
+      <span>{{['ش','ی','د','س','چ','پ','ج'][loop.index0]}}</span><b>{{solar(d).day|fa}}</b>
+    </a>
+    {% endfor %}
+  </div>
+  <a class="working-link" href="?section=schedule">{{icon('clock')}} <span>ساعت کاری · {{day_hours}}</span>{{icon('chevron-left')}}</a>
+</section>
+{% endif %}
+<div class="line agenda-heading">
+  <h2>{{{'day':'برنامه روز','pending':'درخواست‌های نوبت','upcoming':'نوبت‌های پیش رو','all':'همه نوبت‌ها'}[mode]}}</h2>
+  <div class="actions">
+    {% if mode!='day' %}<a href="?section=appointments&day={{today}}">{{icon('calendar3')}} تقویم</a>{% endif %}
+    {% if mode!='all' %}<a href="?section=appointments&view=all">همه نوبت‌ها</a>{% endif %}
+    <button class="round" type="button" id="toggle-search" aria-label="جستجو و فیلتر" aria-expanded="{{'true' if mode=='all' or status else 'false'}}">{{icon('search')}}</button>
+  </div>
+</div>
+<form id="agenda-search" class="search-panel" {% if mode!='all' and not status %}hidden{% endif %}>
+  <input type="hidden" name="view" value="{{mode}}">
+  <input type="hidden" name="day" value="{{day}}">
+  <input name="q" value="{{query}}" placeholder="جستجو در همه نوبت‌ها" type="search" aria-label="نام، موبایل، خدمت یا کد نوبت">
+  <div class="line">
+    <select name="status" aria-label="وضعیت نوبت">
+      <option value="">همه وضعیت‌ها</option>
+      {% for key,label in statuses.items() %}<option value="{{key}}" {{'selected' if key==status}}>{{label}}</option>{% endfor %}
+    </select>
+    <button class="primary">جستجو</button>
+    <a href="?section=appointments&view=all" class="round" aria-label="پاک کردن">{{icon('x-lg')}}</a>
+  </div>
+</form>
+{% for r in bookings %}
+  {% if mode!='day' and loop.changed(r.day) %}<h3 class="day-heading">{{r.day|date_label}}</h3>{% endif %}
+  {{visit(r)}}
+{% else %}
+  <div class="blank-state">
+    {{icon('calendar2-check' if mode!='pending' else 'check2-circle')}}
+    {% if query or status %}
+    <h3>نوبتی با این مشخصات پیدا نشد</h3><a href="?section=appointments&view=all">پاک کردن فیلترها</a>
+    {% elif mode=='day' %}
+    <h3>برای این روز نوبتی ثبت نشده</h3>
+    {% if day >= today and day_hours!='تعطیل' %}
+    <a href="?section=booking&day={{day}}">{{icon('plus-lg')}} ثبت نوبت برای این روز</a>
+    {% else %}<a href="?section=appointments&day={{tomorrow}}">رفتن به روز بعد {{icon('arrow-left')}}</a>{% endif %}
+    {% elif mode=='pending' %}<h3>درخواستی در انتظار تأیید نیست</h3>
+    {% else %}<h3>نوبتی برای نمایش وجود ندارد</h3>{% endif %}
+  </div>
+{% endfor %}
+{% if more or page>1 %}
+<div class="line pagination">
+  {% for n,label in [(page-1,'قبلی'),(page+1,'بعدی')] %}
+    {% if n>=1 and (n<page or more) %}
+    <a class="soft" href="{{url_for('admin',section='appointments',view=mode,q=query,status=status,day=day,page=n)}}">{{label}}</a>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endif %}

@@ -1,0 +1,81 @@
+{% from "visit.html" import visit with context %}
+{% if client or request.args.new %}
+  <div class="line page-heading">
+    <a class="round" href="?section=customers" aria-label="بازگشت به مشتریان">{{icon('arrow-right')}}</a>
+    <h1>{{'پرونده مشتری' if client else 'مشتری جدید'}}</h1>
+    {% if client %}<a class="primary" href="?section=booking&client={{client.id}}">{{icon('plus-lg')}} نوبت</a>{% endif %}
+  </div>
+  {% if client %}
+  <section class="profile">
+    <div class="line">
+      <span class="avatar">{{client.name[:1]}}</span>
+      <div class="who"><h2>{{client.name}}</h2><bdi>{{client.mobile}}</bdi></div>
+      <div class="client-actions">
+        <a class="round" href="tel:{{client.mobile}}" aria-label="تماس با {{client.name}}" title="تماس">{{icon('telephone')}}</a>
+        <a class="round" href="sms:{{client.mobile}}" aria-label="پیامک به {{client.name}}" title="پیامک">{{icon('envelope-paper')}}</a>
+      </div>
+    </div>
+    <div class="profile-stats">
+      <div>مراجعه <strong>{{number(completed)}}</strong></div>
+      <div>پرداختی کل · تومان <strong>{{number(paid)}}</strong></div>
+    </div>
+    {% if client.notes %}<p>{{icon('journal-text')}} {{client.notes}}</p>{% endif %}
+  </section>
+  {% endif %}
+  <details class="customer-edit" {{'open' if not client}}>
+    <summary>{{icon('pencil-square')}} {{'ویرایش اطلاعات و یادداشت' if client else 'اطلاعات مشتری'}}</summary>
+    <form method="post">
+      {{token('customer')}}
+      {% if client %}
+        <input type="hidden" name="id" value="{{client.id}}">
+        <input type="hidden" name="revision" value="{{client.revision}}">
+      {% endif %}
+      <div class="fields">
+        <label>نام و نام خانوادگی<input name="customer" required maxlength="100" value="{{client.name if client else ''}}"></label>
+        <label>شماره همراه<input type="tel" dir="ltr" name="mobile" required placeholder="09120000000" value="{{client.mobile if client else ''}}"></label>
+      </div>
+      <label>یادداشت خصوصی سالن<textarea name="notes" maxlength="2000" rows="3" placeholder="فرمول رنگ، سبک دلخواه یا نکات مراجعه">{{client.notes if client else ''}}</textarea></label>
+      <button class="primary wide">ذخیره پرونده</button>
+    </form>
+  </details>
+  {% if client %}
+  <h2 class="history-heading">سوابق نوبت‌ها</h2>
+  {% for row in visits %}{{visit(row,true)}}{% else %}<p>هنوز نوبتی ثبت نشده است.</p>{% endfor %}
+  {% endif %}
+{% else %}
+  <div class="line page-heading">
+    <h1>مشتریان <small>{{number(clients|length)}}</small></h1>
+    <a href="?section=customers&new=1" class="primary">{{icon('person-plus')}} مشتری جدید</a>
+  </div>
+  <div class="client-tools">
+    <input id="find-client" type="search" placeholder="جستجوی نام یا موبایل" aria-label="جستجوی مشتری">
+    <select id="sort-client" aria-label="ترتیب مشتریان">
+      <option value="recent">جدیدترین</option>
+      <option value="name">نام</option>
+      <option value="completed">بیشترین مراجعه</option>
+      <option value="upcoming">نوبت بعدی</option>
+    </select>
+  </div>
+  <div id="client-rows">
+    {% for c in clients %}
+      <div class="client-row" data-recent="{{c.id}}" data-name="{{c.name}}" data-mobile="{{c.mobile}}" data-completed="{{c.completed}}" data-upcoming="{{c.upcoming or '9999'}}">
+        <a href="?section=customers&client={{c.id}}">
+          <span class="avatar">{{c.name[:1]}}</span>
+          <div class="who">
+            <strong>{{c.name}}</strong> · <bdi>{{c.mobile}}</bdi>
+            <small>{{number(c.completed)}} مراجعه {% if c.upcoming %}· نوبت بعدی {{c.upcoming|jalali|fa}}{% elif c.last_visit %}· آخرین مراجعه {{c.last_visit|jalali|fa}}{% endif %}</small>
+          </div>
+        </a>
+        <div class="client-actions">
+          <a class="round" href="tel:{{c.mobile}}" aria-label="تماس با {{c.name}}" title="تماس">{{icon('telephone')}}</a>
+          <a class="round" href="sms:{{c.mobile}}" aria-label="پیامک به {{c.name}}" title="پیامک">{{icon('envelope-paper')}}</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="blank-state" id="no-clients" {{'hidden' if clients}}>
+    {{icon('people')}}
+    <h3>{{'مشتری پیدا نشد' if clients else 'فهرست مشتریان خالی است'}}</h3>
+    {% if not clients %}<p>با اولین رزرو، پرونده مشتری به‌طور خودکار ساخته می‌شود.</p>{% endif %}
+  </div>
+{% endif %}

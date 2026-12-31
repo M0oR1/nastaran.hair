@@ -1,0 +1,67 @@
+@font-face{font-family:Vazirmatn;src:url(fa.ttf)}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1220px;padding:0 5% 90px;background:#fffcfe;color:#342840;font:16px/1.8 "IRANSans","IRANSansWeb","Iran Sans",Vazirmatn,Tahoma,sans-serif}
+a{color:inherit;text-decoration:none}
+header,nav,.card,.dock,.dates,.times{display:flex;align-items:center;gap:20px}
+header,.dock{justify-content:space-between;padding:20px 0}
+.brand{font:38px/1.2 "IRANSans","IRANSansWeb","Iran Sans",Vazirmatn,Tahoma,sans-serif;text-align:center;letter-spacing:-2px}
+.brand small{display:block;font:10px/1.5 "IRANSans","IRANSansWeb","Iran Sans",Vazirmatn,Tahoma,sans-serif;letter-spacing:2px}
+.btn,button,.chip{display:inline-block;background:#453059;color:white;border:0;border-radius:32px;padding:11px 23px;font:inherit;cursor:pointer}
+a:hover,button:hover{filter:brightness(.91)}
+.hero{display:grid;grid-template-columns:1fr 1fr;direction:ltr;align-items:center;background:linear-gradient(125deg,#ffdce7 30%,#eee1ff 65%,#dcefff);border-radius:34px;overflow:hidden}
+.hero div{direction:rtl;padding:9%;position:relative}
+.hero img{width:100%;height:460px;object-fit:cover;mask-image:linear-gradient(90deg,black 70%,transparent)}
+.hero i{color:#9466ab;font-size:44px}
+h1{font-size:clamp(28px,3.4vw,51px);line-height:1.45;margin:0}
+.hero p{margin:12px 0 28px}
+h2{margin:40px 0 18px;font-size:26px}
+h3{margin:10px 0}
+.grid,.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:#fce8ef;border-radius:22px;padding:14px;gap:12px;position:relative;flex-wrap:wrap}
+.card:nth-child(3n+2){background:#e5f3ff}
+.card:nth-child(3n){background:#efe8ff}
+.card img{width:100%;height:170px;object-fit:cover;border-radius:16px}
+.card p,.card h3{margin:2px 0}
+.card p,small,footer{font-size:13px;color:#62566d}
+.card b{position:absolute;left:15px;bottom:67px}
+.photo{background:none;color:inherit;padding:0}
+.photo img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:22px}
+dialog{border:none;border-radius:20px;padding:0}
+dialog img{max-height:80vh;max-width:90vw;display:block}
+dialog button{position:absolute;top:10px;right:10px}
+.panel,details,article{background:#f3effc;border-radius:22px;padding:22px;margin:26px auto;max-width:750px;overflow-wrap:anywhere}
+#contact{max-width:none;text-align:center;background:linear-gradient(105deg,#e1f3ff,#ffeaf3)}
+#contact h2{margin:0}
+footer{text-align:center}
+.dock{display:none}
+.dates{overflow:auto;padding-bottom:10px}
+.chip{background:white;color:inherit;white-space:nowrap;padding:10px 15px}
+.active,.chip:has(:checked){background:#634681;color:white}
+.times{flex-wrap:wrap;gap:7px}
+label,summary{display:block;margin:10px 0}
+summary{cursor:pointer;font-weight:bold}
+input,select,textarea{font:inherit;width:100%;border:1px solid #dcd1e7;border-radius:12px;padding:10px;background:white}
+input:is([type=radio],[type=checkbox]){width:auto;accent-color:#966bc0}
+article{background:white;margin:10px auto}
+@media(max-width:850px){
+nav{display:none}
+header{padding:16px 0}
+.brand{font-size:31px}
+.btn,.dock{font-size:14px}
+.hero{display:block;position:relative}
+.hero img{height:365px;display:block;mask-image:linear-gradient(black 42%,transparent 86%);object-position:center 36%}
+.hero div{margin-top:-154px;padding:20px;text-align:center}
+.hero i{display:none}
+.hero p{font-size:14px;margin:5px 0 14px}
+.grid{grid-template-columns:1fr}
+.card{flex-wrap:nowrap;padding:10px}
+.card img{width:26%;height:105px}
+.card b{top:12px;left:12px;bottom:auto}
+.card p,small{font-size:12px}
+h2{font-size:22px;margin-top:24px}
+.gallery{grid-template-columns:repeat(2,1fr)}
+.dock{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;padding:16px 6% calc(16px + env(safe-area-inset-bottom));box-shadow:0 -4px 24px #40244910}
+.dock a:first-child{color:#72459a;font-weight:bold}
+.panel,details,article{padding:14px}
+}
+*,*::before,*::after{box-shadow:none!important}

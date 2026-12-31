@@ -1,0 +1,85 @@
+{% from "gallery.html" import preview, player %}
+{% set library = media_library() %}
+{% set formats = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,.hif,video/mp4,video/quicktime,video/webm,video/hevc,video/h265,.mov,.webm,.hevc,.h265' %}
+<link rel="stylesheet" href="/static/media.css">
+<script defer src="/static/media.js"></script>
+<section id="media-manager">
+  <h2>گالری نمونه‌کارها</h2>
+  <div class="media-stats">
+    <strong>{{number(library.total)}} فایل</strong>
+    <span>{{number(library.pictures)}} عکس · {{number(library.videos)}} ویدیو</span>
+    <span>حدود {{number(library.mib)}} مگابایت</span>
+  </div>
+  <div id="media-feedback" role="status" hidden></div>
+  <form id="media-upload" action="{{url_for('manage_media')}}" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="token" value="{{session.token}}">
+    <input type="hidden" name="version" value="{{g.version}}">
+    <input type="hidden" name="action" value="add">
+    <label class="media-picker">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i> افزودن عکس و ویدیو
+      <input type="file" name="media" accept="{{formats}}" required aria-label="انتخاب عکس و ویدیو" aria-describedby="upload-help">
+    </label>
+    <p id="upload-help">عکس JPG، PNG، WebP یا HEIF/HEIC تا ۱۲ مگابایت و ویدیوی MP4، MOV، WebM یا HEVC/H.265 تا ۱۰۰ مگابایت و ۵ دقیقه. ویدیوی HEVC در فایل‌های MP4 و MOV هم پشتیبانی می‌شود. فایل‌های تازه در ابتدای گالری قرار می‌گیرند.</p>
+    <div id="media-queue"></div>
+    <button class="primary wide" type="submit" id="publish-media">ذخیره در گالری</button>
+    <div id="upload-status" role="status" hidden></div>
+  </form>
+  <template id="queued-item">
+    <div class="queued-item">
+      <div class="line">
+        <bdi></bdi>
+        <button type="button" class="round" aria-label="برداشتن از صف"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+      </div>
+      <input type="text" placeholder="عنوان اختیاری" aria-label="عنوان نمونه‌کار" maxlength="160">
+      <progress max="100" value="0" hidden></progress>
+      <small role="status"></small>
+    </div>
+  </template>
+  <div id="media-list">
+  {% for item in library['items'] %}
+    {% set pos=library.offset+loop.index %}
+    <div class="media-row">
+      {{preview(item,true)}}
+      <div>
+        <bdi>{{item.caption or 'بدون عنوان'}}</bdi>
+        <small>{{'ویدیو' if item.video else 'عکس'}} · جایگاه {{number(pos)}}</small>
+      </div>
+      <button type="button" class="round media-edit" data-position="{{pos}}" aria-label="ویرایش نمونه‌کار {{number(pos)}}"><i class="bi bi-pencil-square" aria-hidden="true"></i></button>
+    </div>
+  {% else %}
+    <p>با انتخاب اولین عکس یا ویدیو، گالری در سایت نمایش داده می‌شود.</p>
+  {% endfor %}
+  {% if library.pages>1 %}
+  <nav class="line media-pages" aria-label="صفحه‌های گالری">
+    {% if library.page>1 %}<a class="soft" href="?section=media&page={{library.page-1}}#media-list">قبلی</a>{% else %}<span></span>{% endif %}
+    <span>{{number(library.page)}} از {{number(library.pages)}}</span>
+    {% if library.page<library.pages %}<a class="soft" href="?section=media&page={{library.page+1}}#media-list">بعدی</a>{% else %}<span></span>{% endif %}
+  </nav>
+  {% endif %}
+  </div>
+  <dialog id="media-editor" aria-labelledby="editor-title">
+    <form method="post" action="{{url_for('manage_media',page=library.page)}}" enctype="multipart/form-data">
+      <input type="hidden" name="token" value="{{session.token}}">
+      <input type="hidden" name="version" value="{{g.version}}">
+      <input type="hidden" name="index">
+      <div class="line">
+        <h3 id="editor-title">ویرایش نمونه‌کار</h3>
+        <button type="button" class="round" aria-label="بستن"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+      </div>
+      <img class="edit-poster" alt="">
+      <label>عنوان<input name="caption" maxlength="160"></label>
+      <label>جایگاه نمایش از ۱ تا {{number(library.total)}}<input name="position" type="number" inputmode="numeric" min="1" max="{{library.total}}" required></label>
+      <label class="media-picker">
+        <i class="bi bi-images" aria-hidden="true"></i>
+        <span>جایگزینی عکس یا ویدیو</span>
+        <input type="file" name="media" accept="{{formats}}" aria-label="جایگزینی عکس یا ویدیو">
+      </label>
+      <div class="line">
+        <button class="primary" name="action" value="edit">ذخیره تغییرات</button>
+        <button class="soft" name="action" value="remove" formnovalidate>حذف</button>
+      </div>
+      <p role="status" hidden>در حال ذخیره…</p>
+    </form>
+  </dialog>
+  {{player()}}
+</section>

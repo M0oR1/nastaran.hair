@@ -1,0 +1,53 @@
+{% macro visit(r, history=false) %}
+<article class="visit" data-status="{{r.status}}">
+  {% if history %}<h3 class="day-heading">{{r.day|date_label}}</h3>{% endif %}
+  <div class="visit-top">
+    <div class="when"><strong>{{r.start|clock|fa}}</strong><span>{{(r.start+r.duration)|clock|fa}}</span></div>
+    <div class="who">
+      {% if history %}<b>{{r.service}}</b>
+      {% else %}
+        <a href="?section=customers&client={{r.client_id}}">{{r.customer}}</a>
+        <small>{{r.service}}</small>
+      {% endif %}
+    </div>
+    <span class="badge">{{statuses[r.status]}}</span>
+  </div>
+  <div class="visit-amount">
+    <span>{{number(r.price)}} تومان</span>
+    {% if r.paid %}<span>پرداختی {{number(r.paid)}}</span>{% endif %}
+    <bdi>{{r.code}}</bdi>
+  </div>
+  {% if r.note %}<p class="visit-note">{{r.note}}</p>{% endif %}
+  <form method="post" class="visit-actions">
+    {{token('status')}}
+    <input type="hidden" name="code" value="{{r.code}}">
+    <input type="hidden" name="revision" value="{{r.revision}}">
+    {% if r.status=='pending' %}
+      <button class="primary" name="status" value="confirmed">{{icon('check2')}} تأیید</button>
+    {% elif r.status=='confirmed' %}
+      <button class="primary" name="status" value="done" data-confirm="خدمت انجام شد؟ پرداخت را جداگانه در بخش مالی ثبت کنید.">انجام شد</button>
+    {% endif %}
+    {% if r.status in ('pending','confirmed') %}
+      <a class="soft" href="?section=booking&code={{r.code}}">{{icon('pencil-square')}} ویرایش</a>
+    {% endif %}
+    {% if not history %}
+      <a class="round" href="tel:{{r.mobile}}" aria-label="تماس با {{r.customer}}" title="تماس">{{icon('telephone')}}</a>
+      <a class="round" href="sms:{{r.mobile}}" aria-label="پیامک به {{r.customer}}" title="پیامک">{{icon('envelope-paper')}}</a>
+    {% endif %}
+    <button class="round" type="button" data-more aria-label="گزینه‌های نوبت" aria-expanded="false">{{icon('three-dots-vertical')}}</button>
+    <div class="extra-actions" hidden>
+      <a href="?section=customers&client={{r.client_id}}">{{icon('person-lines-fill')}} پرونده مشتری <bdi>{{r.mobile}}</bdi></a>
+      {% if r.status!='cancelled' or r.paid %}
+        <a href="?section=money&booking={{r.code}}">{{icon('wallet2')}} ثبت پرداخت یا بازپرداخت</a>
+      {% endif %}
+      <a href="?section=booking&client={{r.client_id}}">{{icon('calendar-plus')}} نوبت جدید برای این مشتری</a>
+      {% if r.status in ('pending','confirmed') %}
+        <button class="danger" name="status" value="cancelled" data-confirm="این نوبت لغو شود؟{% if r.paid %} مبالغ دریافتی را در بخش مالی بررسی کنید.{% endif %}">{{icon('x-circle')}} لغو نوبت</button>
+      {% endif %}
+    </div>
+  </form>
+  {% if r.status=='done' and r.price>r.paid %}
+  <a class="payment-link" href="?section=money&booking={{r.code}}">{{icon('wallet2')}} ثبت باقی‌مانده · {{number(r.price-r.paid)}} تومان {{icon('chevron-left')}}</a>
+  {% endif %}
+</article>
+{% endmacro %}

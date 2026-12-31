@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="/static/public-redesign.css">{% endblock %}
+{% block content %}
+{% macro price(item) %}
+<span class="price">{{t.fromprice}} <strong>{{number(item.price)}}</strong> {{t.currency}}</span>
+{% endmacro %}
+{% macro duration(item) %}
+<span class="duration">{{icon('clock')}} {{number(item.duration)}} {{t.minutes}}</span>
+{% endmacro %}
+{% if request.args.success and session.receipt %}
+<main class="sheet receipt">
+  {{icon('check2-circle')}}
+  <h1>{{t.thanks}}</h1>
+  {% if receipt %}
+  <p>{{receipt.service}} · <time datetime="{{receipt.day}}">{{receipt.day}}</time> · <bdi>{{receipt.start|clock}}</bdi></p>
+  {% endif %}
+  <div class="summary">{{t.code}} <bdi>{{session.receipt}}</bdi></div>
+  <a class="primary" href="/">{{t.back}} {{icon('arrow-left')}}</a>
+</main>
+{% elif s %}
+<main class="sheet booking-page">
+  <h1>{{t.book}}</h1>
+  <div class="summary">
+    <img src="/static/{{s.image}}" alt="">
+    <div><h2>{{s.name}}</h2>{{duration(s)}} {{price(s)}}</div>
+    <a href="/#services" class="round" aria-label="تغییر خدمت">{{icon('pencil-square')}}</a>
+  </div>
+  {% if days %}
+  <form method="post" id="reservation">
+    <input type="hidden" name="token" value="{{session.token}}">
+    <input type="hidden" name="version" value="{{g.version}}">
+    <input type="hidden" name="day" value="{{day}}">
+    <div id="schedule">
+      <div class="line"><h2>{{t.date}}</h2>
+        <div class="actions">
+          <button type="button" class="round" data-direction="1" aria-label="روزهای قبل">{{icon('chevron-right')}}</button>
+          <button type="button" class="round" data-direction="-1" aria-label="روزهای بعد">{{icon('chevron-left')}}</button>
+        </div>
+      </div>
+      <div class="dates">
+      {% for d in days %}
+        <a href="?service={{index}}&day={{d}}" aria-current="{{'date' if day==d else 'false'}}"><time datetime="{{d}}">{{d}}</time></a>
+      {% endfor %}
+      </div>
+      <h2>{{t.time}}</h2>
+      <div class="times">
+      {% for m in days.get(day,[]) %}
+        <label><input type="radio" name="slot" value="{{m}}" required><span dir="ltr">{{m|clock}}</span></label>
+      {% endfor %}
+      </div>
+      <button type="button" id="next" class="primary wide" hidden disabled>{{t.nextStep}} {{icon('arrow-left')}}</button>
+    </div>
+    <div id="contact-fields">
+      <div class="line" id="chosen" hidden><strong></strong><button class="soft" type="button">{{t.changeTime}}</button></div>
+      <label>{{t.customer}}<input name="customer" maxlength="100" required autocomplete="name" pattern=".*\S.*"></label>
+      <label>{{t.mobile}}<input name="mobile" type="tel" dir="ltr" autocomplete="tel-national" required inputmode="numeric" pattern="(0|۰)(9|۹)[0-9۰-۹]{9}" placeholder="09120000000"></label>
+      <label>{{t.note}}<textarea name="note" rows="2" maxlength="500"></textarea></label>
+      <button class="primary wide">{{t.submit}} {{icon('check2')}}</button>
+    </div>
+  </form>
+  <script type="application/json" id="available">{{days|tojson}}</script>
+  {% else %}<p>{{t.empty}}</p><a class="soft" href="/#contact">{{t.contact}}</a>{% endif %}
+</main>
+{% else %}
+<main class="wrap">
+  <section class="hero">
+    <img class="portrait" src="/static/{{t.hero}}" fetchpriority="high" alt="">
+    <div class="copy">
+      <div class="welcome-chip"><span aria-hidden="true">✦</span> نسترن · استودیوی مو</div>
+      <h1>{% if t.title=='زیبایی در هر تار مو' %}زیبایی در <em>هر تار مو</em>{% else %}{{t.title}}{% endif %}</h1>
+      <p>{{t.intro}}</p>
+      <div class="actions">
+        <a class="primary" href="#services">{{t.book}} {{icon('arrow-left')}}</a>
+        {% if site.photos %}<a class="secondary" href="#gallery">{{icon('images')}} دیدن نمونه‌کارها</a>{% endif %}
+      </div>
+    </div>
+  </section>
+  <section class="booking-steps" aria-label="مراحل رزرو">
+    <div class="steps-intro"><div><span class="eyebrow">رزرو آنلاین، با خیال راحت</span><h2>نوبتت را در سه قدم بگیر</h2></div><a href="#services">شروع رزرو {{icon('arrow-left')}}</a></div>
+    <ol>
+      <li><span class="step-icon">{{icon('scissors')}}</span><div><strong>خدمتت را انتخاب کن</strong><small>از میان خدمات سالن</small></div></li>
+      <li><span class="step-icon">{{icon('calendar3')}}</span><div><strong>زمان مناسب را ببین</strong><small>روز و ساعت آزاد</small></div></li>
+      <li><span class="step-icon">{{icon('check2-circle')}}</span><div><strong>درخواستت را ثبت کن</strong><small>تأیید وقت به‌سادگی</small></div></li>
+    </ol>
+  </section>
+  <section class="service-section" id="services">
+    <div class="section-heading"><div><span class="eyebrow">مراقبت، رنگ و زیبایی</span><h2 class="section-title">{{t.services}}</h2></div><p>خدمت مورد علاقه‌ات را انتخاب کن و زمان مناسب را برای رزرو ببین.</p></div>
+    <div class="services">
+    {% for item in site.services %}
+      <a class="service" href="?service={{loop.index0}}">
+        <div class="cover"><img src="/static/{{item.image}}" alt=""></div>
+        <div class="info">
+          {{duration(item)}}
+          <h3>{{item.name}}</h3>
+          <p>{{item.detail}}</p>
+          <div class="line">{{price(item)}}<span class="go">{{icon('arrow-left')}}</span></div>
+        </div>
+      </a>
+    {% else %}<a href="#contact">{{t.contact}}</a>{% endfor %}
+    </div>
+  </section>
+  {% if site.photos %}
+  <section class="portfolio-section">
+    {% include 'gallery.html' %}
+  </section>
+  {% endif %}
+  <section class="contact-panel" id="contact">
+    <div class="contact-copy"><span class="eyebrow">با ما در تماس باش</span><h2>{{t.contact}}</h2>
+      <p>{{icon('geo-alt')}} {{t.address}}</p>
+      <p>{{icon('clock')}} {{public_hours}}</p>
+    </div>
+    <div class="actions">
+      {% if t.phone %}<a class="primary" href="tel:{{t.phone}}" dir="ltr">{{icon('telephone')}} {{t.phone}}</a>{% endif %}
+      {% if t.instagram %}<a class="secondary" href="https://instagram.com/{{t.instagram}}" dir="ltr">{{icon('instagram')}} @{{t.instagram}}</a>{% endif %}
+    </div>
+  </section>
+</main>
+<nav class="dock">
+  <a href="#top">{{icon('house-door')}}{{t.home}}</a>
+  <a href="#services">{{icon('calendar4-week')}}{{t.book}}</a>
+  {% if site.photos %}<a href="#gallery">{{icon('images')}}{{t.gallery}}</a>{% endif %}
+  <a href="#contact">{{icon('telephone')}}{{t.shortContact}}</a>
+</nav>
+{% endif %}
+{% endblock %}

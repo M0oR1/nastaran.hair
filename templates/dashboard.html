@@ -1,0 +1,57 @@
+{% macro toman(value) -%}{{ '{:,}'.format(value|int).translate({48:'۰',49:'۱',50:'۲',51:'۳',52:'۴',53:'۵',54:'۶',55:'۷',56:'۸',57:'۹',44:'٬'}) }}{%- endmacro %}
+<section class="dash-page">
+  <header class="dash-heading">
+    <div><span class="eyebrow">خانه‌ی استودیو</span><h1>سلام نسترن <span aria-hidden="true">☀️</span></h1>
+      <p>نمای امروز سالن و کارهایی که منتظر شما هستند.</p></div>
+  </header>
+
+  <div class="dash-welcome">
+    <div><span class="welcome-kicker">روز تازه، حال خوب تازه</span><h2>برای درخشش آماده‌ای؟</h2>
+      <p>{{number(dash_totals.today)}} نوبت امروز · {{number(dash_totals.pending)}} درخواست منتظر تأیید</p>
+      <a href="?section=appointments&day={{today}}">دیدن برنامه امروز {{icon('arrow-left')}}</a></div>
+    <div class="welcome-art" aria-hidden="true"><span>✦</span><b>ن</b><i>✧</i></div>
+  </div>
+
+  <div class="dash-stats" aria-label="خلاصه سالن">
+    <a class="dash-stat stat-lilac" href="?section=appointments&day={{today}}"><span class="stat-icon">{{icon('calendar2-heart')}}</span><small>نوبت امروز</small><strong>{{number(dash_totals.today)}}</strong><em>مشاهده برنامه {{icon('arrow-left')}}</em></a>
+    <a class="dash-stat stat-pink" href="?section=appointments&view=pending"><span class="stat-icon">{{icon('hourglass-split')}}</span><small>درخواست‌های جدید</small><strong>{{number(dash_totals.pending)}}</strong><em>بررسی درخواست‌ها {{icon('arrow-left')}}</em></a>
+    <a class="dash-stat stat-blue" href="?section=appointments&view=upcoming"><span class="stat-icon">{{icon('calendar2-week')}}</span><small>نوبت‌های پیش رو</small><strong>{{number(dash_totals.upcoming)}}</strong><em>تقویم نوبت‌ها {{icon('arrow-left')}}</em></a>
+    <a class="dash-stat stat-peach" href="?section=customers"><span class="stat-icon">{{icon('people')}}</span><small>مشتری‌ها</small><strong>{{number(dash_clients)}}</strong><em>دفتر مشتریان {{icon('arrow-left')}}</em></a>
+  </div>
+
+  <div class="dash-grid">
+    <section class="dash-card revenue-card">
+      <div class="dash-card-head"><div><span class="eyebrow">گزارش این ماه</span><h2>مرور مالی</h2></div><a class="icon-link" href="?section=money" aria-label="گزارش مالی">{{icon('arrow-up-left')}}</a></div>
+      <div class="revenue-total"><small>دریافتی‌های ثبت‌شده</small><strong>{{toman(dash_cash.income)}} <small>تومان</small></strong></div>
+      {% set scale = [dash_cash.income + dash_cash.expense, 1]|max %}
+      <div class="cash-bars" role="img" aria-label="دریافتی و هزینه‌های ثبت‌شده این ماه">
+        <div><span>دریافتی</span><b><i style="width:{{(dash_cash.income * 100 / scale)|round|int}}%"></i></b><strong>{{toman(dash_cash.income)}}</strong></div>
+        <div><span>هزینه</span><b><i style="width:{{(dash_cash.expense * 100 / scale)|round|int}}%"></i></b><strong>{{toman(dash_cash.expense)}}</strong></div>
+      </div>
+      <a class="card-action" href="?section=money">جزئیات و ثبت تراکنش {{icon('arrow-left')}}</a>
+    </section>
+    <section class="dash-card today-card">
+      <div class="dash-card-head"><div><span class="eyebrow">قرارهای بعدی</span><h2>نوبت‌های پیش رو</h2></div><a class="text-link" href="?section=appointments&view=upcoming">همه نوبت‌ها</a></div>
+      <div class="dash-appointments">
+        {% for item in dash_visits %}
+        <a class="dash-appointment" href="?section=appointments&day={{item.day}}">
+          <span class="appointment-time">{{item.start|fa}}</span><span class="mini-avatar">{{item.customer[:1]}}</span>
+          <span class="appointment-person"><b>{{item.customer}}</b><small>{{item.service}}</small></span>
+          <span class="status-pill {{'is-pending' if item.status=='pending' else 'is-confirmed'}}">{{statuses.get(item.status,item.status)}}</span>
+        </a>
+        {% else %}<div class="dash-empty">{{icon('calendar2-check')}}<span>فعلاً نوبت پیش‌رویی ثبت نشده.</span></div>{% endfor %}
+      </div>
+    </section>
+    <section class="dash-card pending-card">
+      <div class="dash-card-head"><div><span class="eyebrow">نیازمند توجه شما</span><h2>درخواست‌های نوبت</h2></div><a class="icon-link" href="?section=appointments&view=pending" aria-label="همه درخواست‌ها">{{icon('arrow-up-left')}}</a></div>
+      {% for item in dash_pending %}<a class="pending-item" href="?section=appointments&view=pending"><span class="pending-dot"></span><span><b>{{item.customer}}</b><small>{{item.service}} · {{item.day|date_label}}</small></span>{{icon('chevron-left')}}</a>
+      {% else %}<div class="dash-empty">{{icon('check2-circle')}}<span>همه درخواست‌ها بررسی شده‌اند.</span></div>{% endfor %}
+      <a class="card-action" href="?section=appointments&view=pending">مدیریت درخواست‌ها {{icon('arrow-left')}}</a>
+    </section>
+    <section class="dash-shortcuts"><span class="eyebrow">دسترسی سریع</span><div>
+      <a href="?section=schedule">{{icon('clock')}} ساعت کاری {{icon('arrow-left')}}</a>
+      <a href="?section=media">{{icon('images')}} عکس و ویدیو {{icon('arrow-left')}}</a>
+      <a href="?section=edit">{{icon('sliders')}} ویرایش سایت {{icon('arrow-left')}}</a>
+    </div></section>
+  </div>
+</section>

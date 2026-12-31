@@ -1,0 +1,147 @@
+{% macro schedule_token(mode) %}
+<input type="hidden" name="token" value="{{session.token}}">
+<input type="hidden" name="action" value="schedule">
+<input type="hidden" name="mode" value="{{mode}}">
+<input type="hidden" name="schedule_revision" value="{{schedule.revision}}">
+{% endmacro %}
+
+{% macro clock_input(prefix, field, title, minute) %}
+<label>{{title}}
+  <select name="{{prefix}}_{{field}}" dir="ltr" data-clock="{{field}}">
+    <option value="{{minute}}" selected>{{minute|clock}}</option>
+  </select>
+</label>
+{% endmacro %}
+
+{% macro toggle(name, label, checked) %}
+<label class="sch-switch">
+  <input type="checkbox" role="switch" name="{{name}}" aria-label="{{label}}" {{'checked' if checked}}>
+  <span aria-hidden="true"></span>
+</label>
+{% endmacro %}
+
+{% macro window_fields(key, windows) %}
+{% set split = windows|length > 1 %}
+<div class="sch-editor">
+  <div class="sch-pair">
+    {{clock_input(key,'start','شروع کار',windows[0][0] if windows else 600)}}
+    {{clock_input(key,'end','پایان کار',windows[-1][1] if windows else 1140)}}
+  </div>
+  <div class="sch-pause">
+    <span>استراحت بین دو شیفت</span>
+    {{toggle(key + '_break','استراحت بین دو شیفت',split)}}
+  </div>
+  <div class="sch-pair sch-pause-times" {{'hidden' if not split}}>
+    {{clock_input(key,'pause','شروع استراحت',windows[0][1] if split else 840)}}
+    {{clock_input(key,'resume','بازگشت به کار',windows[1][0] if split else 900)}}
+  </div>
+  <p class="sch-error" role="alert" hidden></p>
+  {% if key != 'special' %}
+  <button type="button" class="sch-copy">{{icon('arrow-repeat')}} کپی برای همه روزهای کاری</button>
+  {% endif %}
+</div>
+{% endmacro %}
+
+<section class="schedule-admin" aria-label="ساعات کاری">
+  <div class="sch-heading">
+    <h2>ساعت کاری</h2>
+    <button class="soft" type="button" id="sch-add">{{icon('plus-lg')}} تعطیلی یا ساعت ویژه</button>
+  </div>
+
+  {% if schedule.conflicts %}
+  <div class="sch-conflicts" role="alert">
+    <strong>{{number(schedule.conflicts|length)}} نوبت خارج از ساعت کاری</strong>
+    <p>این نوبت‌ها هنوز برقرارند. برای جابه‌جایی، نوبت را انتخاب کنید.</p>
+    {% for item in schedule.conflicts %}
+    <a href="/admin?day={{item.day}}">
+      <span>{{item.customer}} · <time datetime="{{item.day}}">{{item.day}}</time> · {{item.time}}</span>
+      {{icon('chevron-left')}}
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <form method="post" class="sch-override sch-box" id="sch-special" hidden>
+    {{schedule_token('special')}}
+    <input type="hidden" name="original" value="">
+    <div class="sch-heading">
+      <h3>برنامه ویژه</h3>
+      <button type="button" class="round" id="sch-close" aria-label="بستن برنامه ویژه">{{icon('x-lg')}}</button>
+    </div>
+    <p class="sch-help">برای تعطیلی، کلید روز کاری را خاموش بگذارید.</p>
+    <div class="sch-pair sch-date-pair">
+      <label>از تاریخ<input type="text" name="date_from" data-calendar="jalali" inputmode="numeric" dir="ltr" required value="{{schedule.today}}"></label>
+      <label>تا تاریخ (برای یک روز خالی بگذارید)<input type="text" name="date_until" data-calendar="jalali" inputmode="numeric" dir="ltr"></label>
+    </div>
+    <div class="sch-window">
+      <div class="sch-heading">
+        <strong class="sch-preview">تعطیل</strong>
+        <div class="sch-open">روز کاری {{toggle('special_open','باز بودن سالن در تاریخ انتخابی',false)}}</div>
+      </div>
+      {{window_fields('special', [])}}
+    </div>
+    <button class="primary wide">ثبت برنامه ویژه {{icon('check2')}}</button>
+  </form>
+
+  {% if schedule.special %}
+  {% macro special_row(entry) %}
+  <div class="sch-special-row">
+    <button type="button" class="sch-edit" data-date="{{entry.jalali}}" data-original="{{entry.iso}}" data-ranges="{{entry.windows|tojson}}" aria-label="ویرایش برنامه {{entry.jalali}}">
+      <span>
+        <time datetime="{{entry.iso}}">{{entry.iso}}</time>
+        <span>{{entry.hours}}</span>
+      </span>
+      {{icon('pencil-square')}}
+    </button>
+    <form method="post" class="sch-remove">
+      {{schedule_token('remove')}}
+      <input type="hidden" name="original" value="{{entry.iso}}">
+      <button type="submit" class="round" aria-label="حذف برنامه ویژه {{entry.jalali}}">{{icon('trash')}}</button>
+    </form>
+  </div>
+  {% endmacro %}
+  <div class="sch-box sch-overrides">
+    <h3>{{icon('calendar-event')}} روزهای ویژه</h3>
+    {% for entry in schedule.special[:3] %}{{special_row(entry)}}{% endfor %}
+    {% if schedule.special|length > 3 %}
+    <details>
+      <summary>{{number(schedule.special|length - 3)}} روز دیگر</summary>
+      {% for entry in schedule.special[3:] %}{{special_row(entry)}}{% endfor %}
+    </details>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <form method="post" id="sch-week">
+    {{schedule_token('weekly')}}
+    <div class="sch-box sch-weekly">
+      <div class="sch-today">
+        <span>{{icon('clock')}} امروز</span>
+        <strong>{{schedule.today_hours}}</strong>
+      </div>
+      <div class="sch-heading sch-week-title">
+        <h3>برنامه هفتگی</h3><span>به وقت تهران</span>
+      </div>
+      {% for day in schedule.week %}
+      <div class="sch-row sch-window">
+        {{toggle(day.key + '_open',day.name + ' روز کاری',day.windows)}}
+        <details>
+          <summary>
+            <span class="sch-day-name">{{day.name}}{% if day.today %}<b aria-label="امروز"></b>{% endif %}</span>
+            <span class="sch-preview">{{day.hours}}</span>
+            {{icon('chevron-down')}}
+          </summary>
+          {{window_fields(day.key, day.windows)}}
+          <p class="sch-help">برای تنظیم ساعت، کلید روز کاری را روشن کنید.</p>
+        </details>
+      </div>
+      {% endfor %}
+    </div>
+    <details class="sch-box sch-display">
+      <summary>متن ساعات کاری در سایت</summary>
+      <label>برای نمایش خودکار، این قسمت را خالی بگذارید.
+        <textarea name="hours_display" maxlength="500" rows="2" placeholder="{{schedule.example}}">{{schedule.display}}</textarea>
+      </label>
+    </details>
+    <div class="sch-submit">
+      <span id="sch-status" role="status"

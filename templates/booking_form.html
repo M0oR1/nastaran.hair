@@ -1,0 +1,46 @@
+<div class="page-heading line">
+  <a class="round" href="?day={{day}}" aria-label="بازگشت به برنامه">{{icon('arrow-right')}}</a>
+  <h1>{{'ویرایش نوبت' if old else 'نوبت جدید'}}</h1>
+</div>
+{% if old or site.services %}
+<form method="post" class="appointment-form" id="appointment-form" autocomplete="off">
+  {{token('appointment')}}
+  <input type="hidden" name="version" value="{{g.version}}">
+  {% if old %}
+    <input type="hidden" name="code" value="{{old.code}}">
+    <input type="hidden" name="revision" value="{{old.revision}}">
+    <div class="line"><strong>{{old.customer}}</strong><a href="tel:{{old.mobile}}" dir="ltr">{{old.mobile}} {{icon('telephone')}}</a></div>
+    <p>{{old.day|date_label}} · {{old.start|clock|fa}}</p>
+  {% else %}
+    <div class="fields">
+      <label>شماره همراه<input name="mobile" type="tel" dir="ltr" required placeholder="09120000000" value="{{client.mobile if client else ''}}" list="known-numbers"></label>
+      <label>نام مشتری<input name="customer" required maxlength="100" value="{{client.name if client else ''}}" list="known-names"></label>
+    </div>
+    <datalist id="known-numbers">{% for c in contacts %}<option value="{{c.mobile}}">{{c.name}}</option>{% endfor %}</datalist>
+    <datalist id="known-names">{% for c in contacts %}<option value="{{c.name}}">{{c.mobile}}</option>{% endfor %}</datalist>
+    <p id="client-match" hidden></p>
+  {% endif %}
+  <label>خدمت
+    <select name="service">
+      {% if old %}<option value="-1" data-price="{{old.price}}" data-duration="{{old.duration}}">{{old.service}} · فعلی</option>{% endif %}
+      {% for service in site.services %}
+      <option value="{{loop.index0}}" data-price="{{service.price}}" data-duration="{{service.duration}}">{{service.name}}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% set defaults = old or site.services[0] %}
+  <div class="paired">
+    <label>مدت · دقیقه<input name="duration" type="number" inputmode="numeric" min="1" max="1440" required value="{{defaults.duration}}"></label>
+    <label>مبلغ · تومان<input name="price" type="number" inputmode="numeric" min="0" max="999999999999" required value="{{defaults.price}}"></label>
+  </div>
+  <div class="line date-line">
+    <label for="visit-date">تاریخ نوبت</label>
+    <button type="button" class="link-button" id="next-free">اولین روز آزاد {{icon('arrow-left')}}</button>
+  </div>
+  <input id="visit-date" data-calendar="jalali" name="date" required value="{{day|jalali}}" dir="ltr" inputmode="numeric">
+  <p id="available-note" aria-live="polite"></p>
+  <div class="times" aria-label="انتخاب ساعت" data-original="{{old.start if old else ''}}"></div>
+  <label>توضیحات نوبت<textarea name="note" rows="2" maxlength="500">{{old.note if old else ''}}</textarea></label>
+  <button class="primary wide" id="save-appointment" disabled>{{icon('check2')}} {{'ذخیره تغییرات' if old else 'ثبت نوبت تأییدشده'}}</button>
+</form>
+{% else %}<a class="soft" href="?section=edit">ابتدا یک خدمت تعریف کنید</a>{% endif %}

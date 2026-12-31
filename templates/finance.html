@@ -1,0 +1,182 @@
+<link rel="stylesheet" href="/static/finance.css">
+<script defer src="/static/finance.js"></script>
+{% set f = finance %}
+{% macro date_input(field, title, value) %}
+  <label>{{title}}<input type="text" name="{{field}}" dir="ltr" inputmode="numeric" data-calendar="jalali"
+                         value="{{value}}" required></label>
+{% endmacro %}
+<section class="cash" aria-label="گزارش مالی">
+  <div class="cash-heading">
+    <h2>گزارش مالی</h2>
+    <button class="primary" type="button" data-new-payment>{{icon('plus-lg')}} ثبت تراکنش</button>
+  </div>
+  <nav class="cash-period" aria-label="بازه گزارش">
+    {% for key, label in f.periods.items() %}
+      {% if key != 'custom' %}
+      <a href="?section=money&period={{key}}" {% if key==f.period %}aria-current="page"{% endif %}>{{label}}</a>
+      {% else %}
+      <button type="button" data-show="cash-range" {% if key==f.period %}aria-current="page"{% endif %}>
+        {{icon('calendar4-week')}} {{label}}
+      </button>
+      {% endif %}
+    {% endfor %}
+  </nav>
+
+  <div class="cash-summary">
+    <div class="cash-heading">
+      <span>خالص دریافتی <small>تومان</small></span>
+      <button data-show="cash-range" type="button">
+        {% if f.period=='all' %}همهٔ تراکنش‌ها{% elif f.since==f.until %}<bdi>{{f.since|fa}}</bdi>
+        {% else %}<bdi>{{f.since|fa}}</bdi> تا <bdi>{{f.until|fa}}</bdi>{% endif %}
+        {{icon('calendar4-week')}}
+      </button>
+    </div>
+    <strong dir="ltr">{{number(f.income-f.expense)}}</strong>
+    <div class="cash-split">
+      <div>دریافتی<bdi dir="ltr">{{number(f.income)}}</bdi></div>
+      <div>هزینه<bdi dir="ltr">{{number(f.expense)}}</bdi></div>
+    </div>
+  </div>
+
+  {% if f.outstanding %}
+  <details class="cash-due">
+    <summary>ماندهٔ برآوردی <bdi>{{number(f.due)}} تومان</bdi></summary>
+    <p>مبلغ نوبت‌های انجام‌شده در این بازه، پس از کسر تمام پرداخت‌های مربوط به هر نوبت</p>
+    {% for visit in f.outstanding %}
+    <div class="cash-heading">
+      <div>{{visit.customer}} · {{visit.service}}<small>{{visit.solar|fa}} · {{visit.code}}</small></div>
+      <button type="button" class="soft" data-new-payment="{{visit.code}}">{{icon('plus-lg')}} {{number(visit.due)}}</button>
+    </div>
+    {% endfor %}
+  </details>
+  {% endif %}
+
+  <section class="cash-panels" aria-label="تفکیک گردش مالی">
+    <div class="cash-segments">
+      {% for key,title in [('income','دریافتی‌ها'),('expense','هزینه‌ها'),('services','خدمات')] %}
+        <button type="button" aria-pressed="{{'true' if loop.first else 'false'}}" data-group="{{key}}">{{title}}</button>
+      {% endfor %}
+    </div>
+    {% for key,group in f.groups.items() %}
+    <div data-breakdown="{{key}}" {% if not loop.first %}hidden{% endif %}>
+      {% if key=='services' %}<p>دریافتی‌های ثبت‌شده برای نوبت‌ها، پیش از بازپرداخت</p>{% endif %}
+      {% for title,amount in group.most_common() %}
+        <div class="cash-category">
+          <div class="cash-heading"><span>{{title}}</span><strong>{{number(amount)}}</strong></div>
+          <div class="cash-track"><i style="width:{{amount*100/group.total()}}%"></i></div>
+        </div>
+      {% else %}
+        <p class="cash-blank">در این بازه موردی ثبت نشده است.</p>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </section>
+
+  <div class="cash-heading">
+    <h3>تراکنش‌ها</h3>
+    <a class="cash-export" href="{{f.export_url}}" download>دریافت CSV {{icon('arrow-up-left')}}</a>
+  </div>
+  {% if f.entries %}
+  <label class="cash-search">
+    {{icon('search')}}
+    <input type="search" placeholder="نام، شرح، دسته یا کد نوبت" aria-label="جستجوی تراکنش" id="cash-search">
+  </label>
+  {% for entry in f.entries %}
+  <details class="cash-entry {{'voided' if entry.voided_at else ('credit' if entry.amount>0 else 'debit')}}">
+    <summary>
+      <span>{{entry.description}}<small>{{entry.customer or entry.label}} · <time datetime="{{entry.day}}">{{entry.day}}</time></small></span>
+      <bdi dir="ltr">{{'+' if entry.amount>0}}{{number(entry.amount)}}</bdi>
+      {{icon('chevron-left')}}
+    </summary>
+    <div>
+      {{entry.label}}{% if entry.method_label %} · {{entry.method_label}}{% endif %}
+      {% if entry.booking_code %}<p>{{entry.service}} · {{entry.booking_code}}</p>{% endif %}
+      {% if entry.voided_at %}
+        <p>باطل شد · {{entry.void_reason}}</p>
+      {% else %}
+        <button type="button" class="soft" data-void="{{entry.id}}">ابطال تراکنش</button>
+      {% endif %}
+    </div>
+  </details>
+  {% endfor %}
+  <p class="cash-blank" id="cash-missing" hidden>تراکنشی پیدا نشد.</p>
+  <button type="button" class="soft wide" id="cash-more" hidden>نمایش بیشتر</button>
+  {% else %}
+  <p class="cash-blank">در این بازه تراکنشی ثبت نشده است.</p>
+  {% endif %}
+
+  <dialog id="cash-range" aria-labelledby="range-title">
+    <div class="cash-heading">
+      <h3 id="range-title">بازهٔ گزارش</h3>
+      <button type="button" class="round" data-dismiss aria-label="بستن">{{icon('x-lg')}}</button>
+    </div>
+    <form method="get" action="/admin">
+      <input type="hidden" name="section" value="money">
+      <input type="hidden" name="period" value="custom">
+      {{date_input('since','از تاریخ',f.since)}}
+      {{date_input('until','تا تاریخ',f.until)}}
+      <button class="primary wide">نمایش گزارش</button>
+    </form>
+  </dialog>
+
+  <dialog id="cash-form" aria-labelledby="cash-title" data-selected="{{f.selected or ''}}">
+    <div class="cash-heading">
+      <h3 id="cash-title">ثبت تراکنش</h3>
+      <button type="button" data-dismiss class="round" aria-label="بستن">{{icon('x-lg')}}</button>
+    </div>
+    <form method="post" action="{{f.report_url}}">
+      <input type="hidden" name="action" value="money">
+      <input type="hidden" name="token" value="{{session.token}}">
+      <input type="hidden" name="entry_key" value="{{f.key}}">
+      <div class="cash-segments">
+        <label><input type="radio" name="kind" value="income" checked><span>دریافتی</span></label>
+        <label><input type="radio" name="kind" value="expense"><span>هزینه</span></label>
+      </div>
+      <label>مبلغ به تومان
+        <input name="amount" required type="text" inputmode="numeric" dir="ltr" placeholder="۰" autocomplete="off">
+      </label>
+      <div class="cash-columns">
+        <label>دسته
+          <select name="category" required>
+            {% for kind,categories in f.categories.items() %}
+              {% for key,title in categories.items() %}<option data-kind="{{kind}}" value="{{key}}">{{title}}</option>{% endfor %}
+            {% endfor %}
+          </select>
+        </label>
+        <label>روش پرداخت
+          <select name="method">{% for key,title in f.methods.items() %}<option value="{{key}}">{{title}}</option>{% endfor %}</select>
+        </label>
+      </div>
+      <div id="cash-visit">
+        <label for="cash-appointment">نوبت مرتبط</label>
+        {% if f.bookings|length>8 %}
+        <input type="search" placeholder="نام مشتری یا کد نوبت" aria-label="جستجوی نوبت" id="cash-lookup">
+        {% endif %}
+        <select name="booking_code" id="cash-appointment">
+          <option value="">بدون اتصال به نوبت</option>
+          {% for visit in f.bookings %}
+          <option value="{{visit.code}}" data-status="{{visit.status}}" data-due="{{visit.due}}" data-paid="{{visit.paid}}">
+            {{visit.customer}} · {{visit.solar|fa}} · {{visit.start|clock|fa}} · {{visit.service}} · {{visit.code}}
+          </option>
+          {% endfor %}
+        </select>
+        <small aria-live="polite"></small>
+      </div>
+      {{date_input('payment_day','تاریخ پرداخت',f.today)}}
+      <label>شرح تراکنش (اختیاری)<input name="description" maxlength="250"></label>
+      <button class="primary wide">ثبت تراکنش</button>
+    </form>
+  </dialog>
+
+  <dialog id="cash-void" aria-labelledby="void-title">
+    <div class="cash-heading">
+      <h3 id="void-title">ابطال تراکنش</h3>
+      <button type="button" data-dismiss class="round" aria-label="بستن">{{icon('x-lg')}}</button>
+    </div>
+    <form method="post" action="{{f.report_url}}">
+      <input type="hidden" name="action" value="money_void">
+      <input type="hidden" name="token" value="{{session.token}}">
+      <input type="hidden" name="id">
+      <strong></strong>
+      <p>این مبلغ از جمع گزارش کنار می‌رود و سابقهٔ تراکنش حفظ می‌شود. برای اصلاح مبلغ، تراکنش تازه‌ای ثبت کنید.</p>
+     
